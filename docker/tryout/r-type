@@ -1,3 +1,8 @@
 #!/bin/sh
-# Starts the client, which finds its assets next to it
-cd /opt/rtype && exec ./r-type_client
+# Starts the client, which finds its assets next to it. In a session with a GPU, the client renders on it through
+# VirtualGL; without one, on the CPU
+cd /opt/rtype || exit 1
+if [ -e /dev/nvidiactl ]; then
+    exec /opt/VirtualGL/bin/vglrun -d egl ./r-type_client
+fi
+exec ./r-type_client

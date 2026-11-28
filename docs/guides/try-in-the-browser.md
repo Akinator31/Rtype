@@ -12,8 +12,9 @@ alone, in the same container. A Tryout session has no network, so it reaches no 
 - A Tryout control plane and a node, set up as in the
   [Tryout documentation](https://akinator31.github.io/Tryout/deployment/). The node must be **linux/amd64**: the
   Discord Social SDK the client links exists for no other Linux, so the image exists for amd64 only.
-- A node with room for it: the client draws its 3D scenes on the CPU, since a Tryout desktop has no GPU. See
-  [Resources](#resources).
+- A node with room for it: without a GPU, the client draws its 3D scenes on the CPU. See
+  [Resources](#resources). A node with an NVIDIA GPU, set up as in the
+  [GPU guide of Tryout](https://akinator31.github.io/Tryout/gpu/), spares that CPU.
 - The image: `ghcr.io/akinator31/rtype-tryout`, built and published by the CI (`.github/workflows/tryout.yml`),
   tagged `latest` and with its version for each release, `main` for the last commit of `main`. To build it
   yourself, from the root of the repository:
@@ -43,6 +44,8 @@ At the start of a session, the init of the desktop runs two services of the imag
 - `svc-rtype-server` starts the server, as the user of the desktop.
 
 The desktop then starts the client, full screen and without a title bar; it starts again if the visitor quits.
+When the session has a GPU (`/dev/nvidiactl` exists), the client starts through VirtualGL (`vglrun -d egl`) and
+renders on it; otherwise it renders on the CPU, with the same image.
 
 Every session has the same server key. Nothing outside the container ever reaches that server, so the key only
 spares the visitor the question of [trust](generate-the-server-keys.md) at the first connection.
@@ -64,6 +67,8 @@ spares the visitor the question of [trust](generate-the-server-keys.md) at the f
         max_age: 15m
         limits: { memory_mb: 3072, cpus: 3 }
     ```
+
+    On a node with a GPU, add `gpu: true`: the session then waits for a free GPU slot of the node.
 
 2. **Pull the image on the node** beforehand (about 4.6 GB), on the daemon of its agent, so that the first
    visitor does not wait for it.
@@ -99,6 +104,9 @@ The client renders in software (Mesa llvmpipe) and uses every CPU it is given, s
 with 3 CPUs: the HUD then shows a ping of several hundred milliseconds, even against the local server. Give a
 session at least 3 CPUs and 3 GB, and one session per node of that size. Under gVisor, a desktop costs 2 to 2.5
 times the CPU of runc: run the project with `runtime: runc` on a node that allows it, or give it more CPUs.
+
+With `gpu: true`, the client renders on the GPU through VirtualGL instead of llvmpipe. VirtualGL still copies
+every frame from the GPU, and under gVisor each call to the driver costs CPU, so the session keeps using some.
 
 ## When it goes wrong
 
