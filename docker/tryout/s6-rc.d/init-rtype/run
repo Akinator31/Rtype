@@ -1,14 +1,19 @@
 #!/usr/bin/with-contenv bash
 # The server's folder to the desktop's user, and, at the first start, the client's settings: the key of the
-# local server already trusted, so that the visitor connects to 127.0.0.1:4242 with no question, and 30 frames
-# per second, the rate of the stream, since the desktop renders in software
+# local server already trusted, so that the visitor connects to 127.0.0.1:4242 with no question, and a frame
+# rate cap: 60 frames per second when the session has a GPU, 30 when the client renders in software
 chown -R abc:abc /var/lib/rtype
+
+fps=30
+if [ -e /dev/nvidiactl ]; then
+    fps=60
+fi
 
 settings=/config/.local/share/r-type/settings.txt
 if [ ! -f "$settings" ]; then
     install -d -o abc -g abc /config/.local /config/.local/share /config/.local/share/r-type
     {
-        echo "display.fps_limit=30"
+        echo "display.fps_limit=$fps"
         echo "servers.known.127.0.0.1:4242=$(cat /etc/rtype/fingerprint)"
     } > "$settings"
     chown abc:abc "$settings"
