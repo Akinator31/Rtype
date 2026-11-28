@@ -39,8 +39,8 @@ the X server, the window manager, the stream and the web server Tryout talks to.
 At the start of a session, the init of the desktop runs two services of the image
 (`docker/tryout/s6-rc.d/`):
 
-- `init-rtype` writes the settings of the client: the key of the local server already trusted, and 30 frames
-  per second at most, the rate of the stream;
+- `init-rtype` writes the settings of the client: the key of the local server already trusted, and a frame
+  rate cap: 60 frames per second when the session has a GPU, 30 when the client renders on the CPU;
 - `svc-rtype-server` starts the server, as the user of the desktop.
 
 The desktop then starts the client, full screen and without a title bar; it starts again if the visitor quits.
@@ -68,7 +68,9 @@ spares the visitor the question of [trust](generate-the-server-keys.md) at the f
         limits: { memory_mb: 3072, cpus: 3 }
     ```
 
-    On a node with a GPU, add `gpu: true`: the session then waits for a free GPU slot of the node.
+    On a node with a GPU, add `gpu: true`: the session then waits for a free GPU slot of the node. The client
+    then runs at 60 frames per second, while Tryout streams at 30 at most by default: add
+    `env: { SELKIES_FRAMERATE: "60" }` so that the stream follows.
 
 2. **Pull the image on the node** beforehand (about 4.6 GB), on the daemon of its agent, so that the first
    visitor does not wait for it.
