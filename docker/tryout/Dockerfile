@@ -45,9 +45,15 @@ FROM ghcr.io/linuxserver/baseimage-selkies:debian${DEBIAN}
 LABEL org.opencontainers.image.title="R-Type for Tryout" \
       org.opencontainers.image.description="The client and a server of R-Type on a desktop streamed in the browser" \
       org.opencontainers.image.source="https://github.com/Akinator31/Rtype"
+# VirtualGL, through which the client renders on the GPU of a session that has one (gpu: true in Tryout)
+ARG VIRTUALGL=3.1.5
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libssl3t64 \
-    && rm -rf /var/lib/apt/lists/*
+        curl ca-certificates libegl1 libglu1-mesa libxv1 libxtst6 \
+    && curl -fsSL -o /tmp/virtualgl.deb \
+        "https://github.com/VirtualGL/virtualgl/releases/download/${VIRTUALGL}/virtualgl_${VIRTUALGL}_amd64.deb" \
+    && apt-get install -y /tmp/virtualgl.deb \
+    && rm -rf /tmp/virtualgl.deb /var/lib/apt/lists/*
 COPY --from=build /opt/rtype /opt/rtype
 COPY --from=build /var/lib/rtype/server.key /var/lib/rtype/server.key
 COPY --from=build /etc/rtype/fingerprint /etc/rtype/fingerprint
